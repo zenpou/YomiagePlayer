@@ -37,6 +37,14 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private string _downloadError = "";
 
+    /// <summary>「ボスが来た」モードのホットキー表記。空文字は無効。</summary>
+    [ObservableProperty]
+    private string _panicHotkey = "";
+
+    /// <summary>登録の成否をユーザーに見せる文言(App側が設定する)。</summary>
+    [ObservableProperty]
+    private string _panicHotkeyStatus = "";
+
     public bool IsSelectedModelDownloaded => SelectedModel?.IsDownloaded ?? false;
 
     public string LoadedRuntime =>
@@ -50,6 +58,9 @@ public partial class SettingsViewModel : ObservableObject
     /// <summary>モデルのダウンロードが完了した(未ダウンロードで見送られていたアイドル解析の再開に使う)。</summary>
     public event Action? ModelDownloaded;
 
+    /// <summary>「ボスが来た」モードのホットキーが変更された(App側でグローバル登録し直す)。</summary>
+    public event Action<string>? PanicHotkeyChanged;
+
     public SettingsViewModel(SettingsStore store, ModelDownloader downloader)
     {
         _store = store;
@@ -60,8 +71,18 @@ public partial class SettingsViewModel : ObservableObject
         var settings = store.Load();
         WhisperModelInfo.TryParse(settings.Model, out var current);
         SelectedModel = Models.FirstOrDefault(o => o.Model == current) ?? Models[1];
+        // バッキングフィールドへ直接入れる: 初期化で保存/再登録イベントを発火させない
+        _panicHotkey = settings.PanicHotkey;
 
         LicensesText = LoadLicensesText();
+    }
+
+    partial void OnPanicHotkeyChanged(string value)
+    {
+        var settings = _store.Load();
+        if (settings.PanicHotkey == value) return;
+        _store.Save(settings with { PanicHotkey = value });
+        PanicHotkeyChanged?.Invoke(value);
     }
 
     partial void OnSelectedModelChanged(ModelOption? value)

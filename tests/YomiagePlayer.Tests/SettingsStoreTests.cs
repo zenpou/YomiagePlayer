@@ -15,6 +15,7 @@ public class SettingsStoreTests : IDisposable
         Assert.Equal("medium", s.Model);
         Assert.Equal(100, s.Volume);
         Assert.Empty(s.RegisteredFolders);
+        Assert.Equal(HotkeySpec.Default, s.PanicHotkey);
     }
 
     [Fact]
@@ -26,11 +27,13 @@ public class SettingsStoreTests : IDisposable
             RegisteredFolders = [@"C:\音楽", @"D:\ASMR"],
             Model = "large-v3-turbo",
             Volume = 55,
+            PanicHotkey = "Ctrl+Shift+F9",
         });
         var loaded = store.Load();
         Assert.Equal([@"C:\音楽", @"D:\ASMR"], loaded.RegisteredFolders);
         Assert.Equal("large-v3-turbo", loaded.Model);
         Assert.Equal(55, loaded.Volume);
+        Assert.Equal("Ctrl+Shift+F9", loaded.PanicHotkey);
     }
 
     [Fact]

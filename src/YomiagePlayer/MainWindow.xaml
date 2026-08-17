@@ -17,6 +17,8 @@
                 <MenuItem Header="終了(_X)" Click="Exit_Click" Foreground="Black" />
             </MenuItem>
             <MenuItem Header="設定(_S)" Click="Settings_Click" />
+            <MenuItem Header="ボスが来た(_B)" Click="Panic_Click"
+                      ToolTip="即座にミュート・一時停止してウィンドウを隠します。設定したホットキーでも発動できます。" />
         </Menu>
 
         <Grid>

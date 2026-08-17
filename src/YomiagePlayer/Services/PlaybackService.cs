@@ -57,6 +57,19 @@ public sealed class PlaybackService : IDisposable
         Player.Play(media);
     }
 
+    /// <summary>ミュート。一時停止が効くまでのわずかな間も音を出さないための「ボスが来た」用。</summary>
+    public bool IsMuted
+    {
+        get => Player.Mute;
+        set => Player.Mute = value;
+    }
+
+    /// <summary>明示的な一時停止(トグルではない)。再生中でなければ何もしない。</summary>
+    public void Pause()
+    {
+        if (Player.IsPlaying) Player.SetPause(true);
+    }
+
     public void TogglePause()
     {
         if (Player.IsPlaying)

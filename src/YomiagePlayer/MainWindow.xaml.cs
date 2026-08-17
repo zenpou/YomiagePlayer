@@ -246,6 +246,11 @@ public partial class MainWindow : Window
 
     private void Settings_Click(object sender, RoutedEventArgs e) => SettingsRequested?.Invoke();
 
+    /// <summary>「ボスが来た」モードの発動要求。App側でPanicModeServiceへつなぐ。</summary>
+    public event Action? PanicRequested;
+
+    private void Panic_Click(object sender, RoutedEventArgs e) => PanicRequested?.Invoke();
+
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
     private void Window_PreviewDragOver(object sender, DragEventArgs e)

@@ -71,6 +71,29 @@
             </StackPanel>
         </TabItem>
 
+        <TabItem Header="ボスが来た">
+            <StackPanel Margin="16">
+                <TextBlock Text="ボスが来たモード" Foreground="#EEE" FontWeight="Bold" />
+                <TextBlock Foreground="#999" TextWrapping="Wrap" Margin="0,4,0,12"
+                           Text="ホットキーを押すと、即座にミュート＋一時停止してウィンドウを完全に隠します（タスクバーからもAlt+Tabからも消え、通知領域のアイコンだけが残ります）。もう一度同じホットキーを押すか、通知領域のアイコンをクリックすると元に戻ります。戻しても再生は自動では再開しません。" />
+
+                <TextBlock Text="ホットキー" Foreground="#EEE" />
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <TextBox x:Name="PanicHotkeyBox" Width="220" Padding="6,4" IsReadOnly="True"
+                             Background="#252526" Foreground="#EEE" BorderBrush="#555"
+                             Text="{Binding PanicHotkey, Mode=OneWay}"
+                             PreviewKeyDown="PanicHotkeyBox_PreviewKeyDown"
+                             ToolTip="ここをクリックしてから、設定したいキーの組み合わせを押してください" />
+                    <Button Content="無効にする" Margin="8,0,0,0" Padding="12,4"
+                            Click="ClearPanicHotkey_Click" />
+                </StackPanel>
+                <TextBlock Foreground="#999" TextWrapping="Wrap" Margin="0,6,0,0"
+                           Text="修飾キー（Ctrl / Alt / Shift / Win）との組み合わせか、F1〜F12・Pause・ScrollLock が指定できます。他のアプリに先に取られている組み合わせは登録できません。" />
+                <TextBlock Foreground="#CCC" TextWrapping="Wrap" Margin="0,12,0,0"
+                           Text="{Binding PanicHotkeyStatus}" />
+            </StackPanel>
+        </TabItem>
+
         <TabItem Header="ライセンス">
             <TextBox Margin="8" IsReadOnly="True" TextWrapping="Wrap"
                      VerticalScrollBarVisibility="Auto"

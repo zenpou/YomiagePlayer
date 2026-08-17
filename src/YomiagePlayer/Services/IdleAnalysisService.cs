@@ -22,16 +22,26 @@ public sealed class IdleAnalysisService(
     private readonly Func<IEnumerable<string>> _playlistProvider = playlistProvider ?? (() => []);
     private readonly HashSet<string> _visited = new(StringComparer.OrdinalIgnoreCase);
     private Timer? _timer;
+    private TimeSpan _interval = TimeSpan.FromSeconds(20);
     private int _scanning;
 
     public void Start(TimeSpan? interval = null)
     {
+        _interval = interval ?? TimeSpan.FromSeconds(20);
         _timer = new Timer(
             _ => _ = ScanOnceAsync(),
             null,
             dueTime: TimeSpan.FromSeconds(15),
-            period: interval ?? TimeSpan.FromSeconds(20));
+            period: _interval);
     }
+
+    /// <summary>
+    /// 新規の先読み解析を発生させない(「ボスが来た」中のCPU使用率/ファン音対策)。
+    /// 実行中のジョブは打ち切らない——部分結果は捨てられるため、再解析のコストが丸ごと無駄になる。
+    /// </summary>
+    public void Pause() => _timer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+
+    public void Resume() => _timer?.Change(_interval, _interval);
 
     /// <summary>ライブラリ登録が変わったら再走査できるように記憶をリセットする。</summary>
     public void ResetVisited()

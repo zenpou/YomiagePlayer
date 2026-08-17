@@ -55,6 +55,15 @@ Whisper reliably hallucinates in silence/non-speech-heavy audio (this app's prim
 
 `YomiagePlayer.Core` (this project's own root namespace) collides with `LibVLCSharp.Shared.Core` (the static class with `Core.Initialize()`). Always fully qualify as `LibVLCSharp.Shared.Core.Initialize()`.
 
+### ボスが来たモード (panic hide)
+
+`PanicModeService` (wired in `App.xaml.cs` *after* `window.Show()`, because it needs a real HWND) turns one global hotkey into: mute → pause → hide window → tray icon. Four non-obvious constraints:
+
+- **`Hide()` only — never touch `Window.ShowInTaskbar`.** A hidden WPF window already drops out of the taskbar *and* Alt+Tab, and assigning `ShowInTaskbar` can make WPF recreate the native handle, which would break both the `VideoView` child HWND and the `HwndSource` message hooks that the hotkey and tray icon depend on. Verified: the HWND is identical before and after a hide/restore cycle.
+- **Tray icon is raw `Shell_NotifyIcon` P/Invoke** (`TrayIcon`), not `System.Windows.Forms.NotifyIcon` or Hardcodet — `UseWindowsForms` would add WinForms assemblies to the self-contained publish that `scripts/publish.ps1` works hard to keep small. Note Windows 11 files a newly-registered tray icon into the *overflow* flyout by default; the user has to drag it out once to see it on the taskbar. The tooltip is deliberately just `"YomiagePlayer"` — never the track name.
+- **The hotkey can fail to register.** `RegisterHotKey` returns false with Win32 error 1409 when another app already owns the combination (this happened with the original `Ctrl+Alt+B` default on the dev machine, hence the current `HotkeySpec.Default` of `Ctrl+Alt+Z`). `GlobalHotkey.LastError` is surfaced as a message in the settings window instead of failing silently. `HotkeySpec` (Core, testable) also refuses to register an unmodified ordinary key — a bare letter registered globally swallows that key in every other app.
+- **Restore does not resume playback**, and `IdleAnalysisService.Pause()` only stops the timer — a Whisper job already running is left to finish, since cancelling discards its partial work and the whole file would need re-analysis.
+
 ### Atomic writes
 
 Both `TranscriptionCache.Save` and `SettingsStore.Save` write to `{path}.tmp` then `File.Move(tmp, final, overwrite: true)` — this is deliberate (crash-safety for long-running transcriptions and cheap settings writes alike); don't replace with a direct `File.WriteAllText`.

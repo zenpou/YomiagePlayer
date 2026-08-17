@@ -15,6 +15,7 @@ namespace YomiagePlayer;
 public partial class App : Application
 {
     private ServiceProvider? _services;
+    private PanicModeService? _panic;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -70,6 +71,27 @@ public partial class App : Application
         settingsVm.ModelDownloaded += idleAnalysis.ResetVisited;
         settingsVm.ModelChanged += _ => idleAnalysis.ResetVisited();
         idleAnalysis.Start();
+
+        // 「ボスが来た」モード: HWNDが要るのでwindow.Show()の後に生成する
+        _panic = new PanicModeService(
+            window, _services.GetRequiredService<PlaybackService>(), idleAnalysis);
+        window.PanicRequested += _panic.Panic;
+        settingsVm.PanicHotkeyChanged += hotkey =>
+            settingsVm.PanicHotkeyStatus = ApplyPanicHotkey(_panic, hotkey);
+        settingsVm.PanicHotkeyStatus = ApplyPanicHotkey(_panic, settingsVm.PanicHotkey);
+    }
+
+    /// <summary>ホットキーを登録し、設定画面に出す状態文言を返す。</summary>
+    private static string ApplyPanicHotkey(PanicModeService panic, string hotkey)
+    {
+        if (panic.TryApply(hotkey)) return $"✔ {hotkey} で発動します。";
+        if (string.IsNullOrWhiteSpace(hotkey))
+            return "ホットキーは未設定です(メニューの「ボスが来た」からは発動できます)。";
+        Log.Warning("ボスが来たモードのホットキーを登録できませんでした: {Hotkey} (Win32 error {Error})",
+            hotkey, panic.LastHotkeyError);
+        return panic.LastHotkeyError == 1409 // ERROR_HOTKEY_ALREADY_REGISTERED
+            ? $"⚠ {hotkey} は他のアプリが使用中のため登録できませんでした。別の組み合わせにしてください。"
+            : $"⚠ {hotkey} は登録できませんでした。別の組み合わせにしてください。";
     }
 
     private static void ConfigureServices(ServiceCollection services)
@@ -109,6 +131,8 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         Log.Information("YomiagePlayer 終了");
+        // ホットキーの登録解除とトレイアイコンの削除を先に(残ると次回起動に影響する)
+        _panic?.Dispose();
         // graceful shutdown: 進行中の解析をキャンセルし、一時WAVを掃除
         _services?.GetService<IdleAnalysisService>()?.Dispose();
         try

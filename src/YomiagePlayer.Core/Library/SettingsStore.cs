@@ -9,6 +9,9 @@ public record AppSettings
     public int Volume { get; init; } = 100;
     public double WindowWidth { get; init; } = 1200;
     public double WindowHeight { get; init; } = 720;
+
+    /// <summary>「ボスが来た」モードのグローバルホットキー。空文字なら機能を無効にする。</summary>
+    public string PanicHotkey { get; init; } = HotkeySpec.Default;
 }
 
 /// <summary>
