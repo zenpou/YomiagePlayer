@@ -1,0 +1,52 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "YomiagePlayer (デバッグ)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-app",
+      "program": "${workspaceFolder}/src/YomiagePlayer/bin/Debug/net10.0-windows/YomiagePlayer.exe",
+      "args": [],
+      // ffmpegはexeの位置から上へ辿って tools/ffmpeg を探すので、
+      // cwdはどこでもよいがリポジトリルートに揃えておく
+      "cwd": "${workspaceFolder}",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    },
+    {
+      "name": "YomiagePlayer (ファイルを指定して起動)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-app",
+      "program": "${workspaceFolder}/src/YomiagePlayer/bin/Debug/net10.0-windows/YomiagePlayer.exe",
+      "args": ["${input:mediaFile}"],
+      "cwd": "${workspaceFolder}",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    },
+    {
+      "name": "YomiagePlayer (ビルドせず起動)",
+      "type": "coreclr",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/YomiagePlayer/bin/Debug/net10.0-windows/YomiagePlayer.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    },
+    {
+      "name": "起動中のYomiagePlayerにアタッチ",
+      "type": "coreclr",
+      "request": "attach",
+      "processName": "YomiagePlayer.exe"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "mediaFile",
+      "type": "promptString",
+      "description": "起動時に開くメディアファイルのフルパス"
+    }
+  ]
+}

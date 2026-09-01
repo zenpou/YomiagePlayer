@@ -12,6 +12,9 @@ dotnet run --project src/YomiagePlayer         # run the app
 src\YomiagePlayer\bin\Debug\net10.0-windows\YomiagePlayer.exe "C:\path\to\file.mp3"  # run built exe, optionally with a file to open immediately
 ```
 
+VS Code から実行する場合は `.vscode/` の設定を使う: **F5**(「YomiagePlayer (デバッグ)」)でビルド→デバッグ実行、
+`Ctrl+Shift+B` でビルド、テストは `test` タスク。どのタスクも先に `kill-app`(実行中インスタンスの停止)を挟む。
+
 Before rebuilding, stop a running instance first (`Stop-Process -Name YomiagePlayer -Force`) — the WPF exe locks `YomiagePlayer.Core.dll` and the build fails with MSB3027/MSB3021 otherwise.
 
 ffmpeg is not bundled in git. `tools/ffmpeg/ffmpeg.exe` and `ffprobe.exe` (LGPL build from BtbN/FFmpeg-Builds, see `tools/ffmpeg/README.md`) must be present locally for audio extraction to work; `FfmpegConfig.ConfigureFromRepoTools` walks up from the exe directory looking for `tools/ffmpeg`.

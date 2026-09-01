@@ -1,0 +1,90 @@
+{
+  // タスクは全てリポジトリルートで実行される(VS Codeの既定)
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // 実行中のYomiagePlayerはYomiagePlayer.Core.dllをロックしており、
+      // 生きたままビルドするとMSB3027/MSB3021で失敗する。ビルド前に必ず落とす
+      "label": "kill-app",
+      "type": "shell",
+      "command": "Stop-Process -Name YomiagePlayer -Force -ErrorAction SilentlyContinue; exit 0",
+      "options": {
+        "shell": {
+          "executable": "powershell.exe",
+          "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"]
+        }
+      },
+      "presentation": { "reveal": "silent", "panel": "shared" },
+      "problemMatcher": []
+    },
+    {
+      "label": "build",
+      "detail": "ソリューション全体をビルド (WinExe + Core + Tests)",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "${workspaceFolder}/YomiagePlayer.slnx"],
+      "dependsOn": "kill-app",
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "silent", "panel": "shared", "clear": true },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build-app",
+      "detail": "WPFアプリのみビルド(テストを含めないぶん速い)。F5の前段に使う",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "${workspaceFolder}/src/YomiagePlayer/YomiagePlayer.csproj"],
+      "dependsOn": "kill-app",
+      "presentation": { "reveal": "silent", "panel": "shared", "clear": true },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "test",
+      "detail": "xUnitテストを全件実行",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["test", "${workspaceFolder}/YomiagePlayer.slnx"],
+      "dependsOn": "kill-app",
+      "group": { "kind": "test", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "test-filter",
+      "detail": "テストクラス名を指定して実行 (例: ContentHasher)",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "test",
+        "${workspaceFolder}/YomiagePlayer.slnx",
+        "--filter",
+        "FullyQualifiedName~${input:testFilter}"
+      ],
+      "dependsOn": "kill-app",
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "publish",
+      "detail": "配布用の自己完結ビルドを dist/<rid>/ に作成",
+      "type": "shell",
+      "command": "./scripts/publish.ps1",
+      "options": {
+        "shell": {
+          "executable": "powershell.exe",
+          "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]
+        }
+      },
+      "presentation": { "reveal": "always", "panel": "shared" },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "testFilter",
+      "type": "promptString",
+      "description": "テストクラス名の一部 (FullyQualifiedName~ に渡す)",
+      "default": "ContentHasher"
+    }
+  ]
+}

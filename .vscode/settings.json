@@ -1,0 +1,23 @@
+{
+  // .slnx を明示しないと、C# Dev Kit が csproj を個別に開いて参照解決を誤ることがある
+  "dotnet.defaultSolution": "YomiagePlayer.slnx",
+  "files.exclude": {
+    "**/bin": true,
+    "**/obj": true
+  },
+  "search.exclude": {
+    "**/bin": true,
+    "**/obj": true,
+    "dist": true
+  },
+  // ソースは全てBOM無しUTF-8。PowerShellで書き換えると日本語が壊れるので
+  // 編集はエディタから行う(CLAUDE.md「PowerShell + Japanese text」参照)
+  "files.encoding": "utf8",
+  "[csharp]": {
+    "editor.formatOnSave": false,
+    "editor.tabSize": 4
+  },
+  "[xml]": {
+    "editor.tabSize": 4
+  }
+}
