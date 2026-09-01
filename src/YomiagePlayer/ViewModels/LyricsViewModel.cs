@@ -60,6 +60,12 @@ public partial class LyricsViewModel : ObservableObject
     public event Action? ReanalyzeRequested;
     public event Action<int>? CurrentRowChanged;
 
+    /// <summary>
+    /// 表示内容が丸ごと入れ替わった(新しいメディア / キャッシュの一括読み込み)。
+    /// ビュー側はスクロールを先頭に戻す。
+    /// </summary>
+    public event Action? ContentReplaced;
+
     /// <summary>新しいメディアの解析を開始するときに呼ぶ。</summary>
     public void Reset(double durationSec)
     {
@@ -71,7 +77,9 @@ public partial class LyricsViewModel : ObservableObject
         ProgressPercent = 0;
         ErrorMessage = "";
         IsPositionAheadOfAnalysis = false;
+        IsAutoScrollSuspended = false;
         State = LyricsState.Analyzing;
+        ContentReplaced?.Invoke();
     }
 
     public void SetDuration(double durationSec) => _durationSec = durationSec;
@@ -95,9 +103,12 @@ public partial class LyricsViewModel : ObservableObject
             Rows.Add(new SegmentRow(s));
         }
         _analyzedUntilSec = _segments.Count > 0 ? _segments[^1].End : 0;
+        CurrentIndex = -1; // 差し替え前の行を指したままだとUpdatePositionが同一indexで早期returnし、強調が付かない
         ProgressPercent = 100;
         IsPositionAheadOfAnalysis = false;
+        IsAutoScrollSuspended = false;
         State = LyricsState.Ready;
+        ContentReplaced?.Invoke();
     }
 
     public void MarkReady()

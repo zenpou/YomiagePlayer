@@ -19,9 +19,15 @@ public partial class LyricsPane : UserControl
         DataContextChanged += (_, e) =>
         {
             if (e.OldValue is LyricsViewModel oldVm)
+            {
                 oldVm.CurrentRowChanged -= ScrollToRow;
+                oldVm.ContentReplaced -= ScrollToTop;
+            }
             if (e.NewValue is LyricsViewModel newVm)
+            {
                 newVm.CurrentRowChanged += ScrollToRow;
+                newVm.ContentReplaced += ScrollToTop;
+            }
         };
 
         // 行クリックでシーク
@@ -36,7 +42,11 @@ public partial class LyricsPane : UserControl
         LyricsList.AddHandler(MouseWheelEvent, new MouseWheelEventHandler((_, _) => SuspendAutoScroll()), true);
         LyricsList.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, e) =>
         {
-            if (!_autoScrolling && e.VerticalChange != 0 && Mouse.LeftButton == MouseButtonState.Pressed)
+            // ExtentHeightChange != 0 は行の増減に伴うスクロール(解析中の行追加・曲の切り替え)。
+            // 曲を切り替えた瞬間はプレイリストをクリックした左ボタンが押されたままのことがあり、
+            // これを拾うと直後の自動スクロールが5秒止まってしまう
+            if (!_autoScrolling && e.VerticalChange != 0 && e.ExtentHeightChange == 0
+                && Mouse.LeftButton == MouseButtonState.Pressed)
                 SuspendAutoScroll();
         }), true);
 
@@ -52,6 +62,19 @@ public partial class LyricsPane : UserControl
         Vm?.NotifyUserScrolled();
         _resumeTimer.Stop();
         _resumeTimer.Start();
+    }
+
+    /// <summary>
+    /// 表示内容が入れ替わったらスクロールを先頭に戻す。
+    /// 項目を差し替えてもScrollViewerの縦オフセットは引き継がれるため、
+    /// 解析済み(キャッシュ命中)の曲は前の曲の末尾までスクロールした状態で表示され始めてしまう。
+    /// </summary>
+    private void ScrollToTop()
+    {
+        if (LyricsList.Items.Count == 0) return;
+        _autoScrolling = true;
+        LyricsList.ScrollIntoView(LyricsList.Items[0]);
+        _autoScrolling = false;
     }
 
     private void ScrollToRow(int index)
