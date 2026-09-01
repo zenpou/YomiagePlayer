@@ -74,6 +74,31 @@ public static class ArtworkLocator
         }
     }
 
+    /// <summary>
+    /// フォルダ直下(非再帰)から、そのフォルダを代表する1枚を選ぶ。画像が無ければnull。
+    /// 定番名(cover/folder/thumbnail等) → 名前順の先頭、の優先順。
+    /// 一覧のサムネイル用なので、FindDirectoryImages のような祖先遡り・再帰探索は行わない
+    /// (1000件規模のライブラリを一覧するため、1フォルダあたりのI/Oを1回のディレクトリ列挙に抑える)。
+    /// </summary>
+    public static string? FindFolderCover(string folderPath)
+    {
+        if (string.IsNullOrEmpty(folderPath) || !Directory.Exists(folderPath)) return null;
+
+        List<string> images;
+        try { images = ImagesIn(folderPath); }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
+        if (images.Count == 0) return null;
+
+        foreach (var name in PreferredNames)
+        {
+            var hit = images.FirstOrDefault(f => string.Equals(
+                Path.GetFileNameWithoutExtension(f), name, StringComparison.OrdinalIgnoreCase));
+            if (hit is not null) return hit;
+        }
+        return images[0];
+    }
+
     /// <summary>メディアと同じディレクトリ(またはライブラリフォルダ配下/祖先)から画像ファイルを1件探す。なければnull。</summary>
     public static string? FindDirectoryImage(string mediaPath, string? libraryRoot = null) =>
         FindDirectoryImages(mediaPath, libraryRoot).FirstOrDefault();

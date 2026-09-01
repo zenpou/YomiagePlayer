@@ -33,11 +33,17 @@
             <!-- 左: ライブラリ / プレイリスト -->
             <Grid Grid.Column="0" Background="#252526">
                 <Grid.RowDefinitions>
+                    <!-- 高さはLibraryPane側の内容任せ(リスト表示は最大260px)。サムネイル
+                         グリッドへ切り替えたときだけMainWindow側でStarに変える -->
+                    <RowDefinition x:Name="LibraryRow" Height="Auto" MinHeight="90" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
+                    <RowDefinition Height="*" MinHeight="100" />
                 </Grid.RowDefinitions>
                 <ui:LibraryPane x:Name="Library" Grid.Row="0" />
-                <ui:PlaylistPane x:Name="Playlist" Grid.Row="1" />
+                <GridSplitter Grid.Row="1" Height="4" HorizontalAlignment="Stretch"
+                              VerticalAlignment="Center" Background="#333"
+                              ResizeBehavior="PreviousAndNext" ResizeDirection="Rows" />
+                <ui:PlaylistPane x:Name="Playlist" Grid.Row="2" />
             </Grid>
 
             <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="#333" />

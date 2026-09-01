@@ -66,6 +66,13 @@ public partial class MainWindow : Window
         _libraryVm.FoldersChanged += SaveSettings;
 
         RestoreSettings();
+        // 復元後に購読する(復元自体で設定を書き戻さないため)
+        _libraryVm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(LibraryViewModel.IsGridView)) return;
+            ApplyLibraryViewMode();
+            SaveSettings();
+        };
         Closing += (_, _) => SaveSettings();
 
         _lyricsVm.SeekRequested += s => _playback.SeekTo(TimeSpan.FromSeconds(s));
@@ -224,7 +231,19 @@ public partial class MainWindow : Window
         Width = s.WindowWidth;
         Height = s.WindowHeight;
         _libraryVm.SetFolders(s.RegisteredFolders);
+        _libraryVm.IsGridView = s.LibraryGridView;
+        ApplyLibraryViewMode();
     }
+
+    /// <summary>
+    /// サムネイルのグリッド表示は縦の面積が要る(左ペイン240px幅では2列しか並ばない)ので、
+    /// ライブラリ側の行を伸ばしてプレイリストと分け合う。リスト表示ではAuto(内容なり)へ戻す。
+    /// いずれの場合も間のGridSplitterで手動調整できる。
+    /// </summary>
+    private void ApplyLibraryViewMode() =>
+        LibraryRow.Height = _libraryVm.IsGridView
+            ? new GridLength(2, GridUnitType.Star)
+            : GridLength.Auto;
 
     private void SaveSettings()
     {
@@ -232,6 +251,7 @@ public partial class MainWindow : Window
         _settingsStore.Save(current with
         {
             RegisteredFolders = _libraryVm.FolderPaths.ToList(),
+            LibraryGridView = _libraryVm.IsGridView,
             Volume = _playbackVm.Volume,
             WindowWidth = Width,
             WindowHeight = Height,

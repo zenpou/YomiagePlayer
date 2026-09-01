@@ -12,6 +12,13 @@ public record AppSettings
 
     /// <summary>「ボスが来た」モードのグローバルホットキー。空文字なら機能を無効にする。</summary>
     public string PanicHotkey { get; init; } = HotkeySpec.Default;
+
+    /// <summary>
+    /// ライブラリ一覧をサムネイルのグリッドで表示する(false=フォルダ名のリスト)。
+    /// 既定はオフ。オンにするとタイルの表紙画像を読み込むため、初回は縦のスペースと
+    /// ディスクI/Oを消費する。切り替えはライブラリのヘッダーのトグルボタン。
+    /// </summary>
+    public bool LibraryGridView { get; init; }
 }
 
 /// <summary>

@@ -64,6 +64,24 @@ Whisper reliably hallucinates in silence/non-speech-heavy audio (this app's prim
 - **The hotkey can fail to register.** `RegisterHotKey` returns false with Win32 error 1409 when another app already owns the combination (this happened with the original `Ctrl+Alt+B` default on the dev machine, hence the current `HotkeySpec.Default` of `Ctrl+Alt+Z`). `GlobalHotkey.LastError` is surfaced as a message in the settings window instead of failing silently. `HotkeySpec` (Core, testable) also refuses to register an unmodified ordinary key — a bare letter registered globally swallows that key in every other app.
 - **Restore does not resume playback**, and `IdleAnalysisService.Pause()` only stops the timer — a Whisper job already running is left to finish, since cancelling discards its partial work and the whole file would need re-analysis.
 
+### ライブラリのサムネイル表示
+
+`LibraryPane` はヘッダーのトグルで「フォルダ名のリスト」と「表紙画像のグリッド」を切り替える
+(`LibraryViewModel.IsGridView`、`AppSettings.LibraryGridView` で永続化)。実測1,342フォルダの
+ライブラリを前提にしているため、次が前提条件:
+
+- 代表画像の探索は `ArtworkLocator.FindFolderCover` (フォルダ直下・非再帰)。一覧用なので
+  `FindDirectoryImages` の祖先遡り・再帰探索は使わない。fanza-downloader が生成する
+  `thumbnail.jpg` が作品フォルダ直下にあるため、全1,342件がこの1回の列挙で当たる。
+- `ThumbnailLoader` は必ず `DecodePixelWidth` を指定して縮小デコードする。指定しないと
+  1枚あたり数MB(1200x1600のJPEGで約7.7MB)のビットマップになり、数百件でメモリを食い潰す。
+  縮小結果は `%AppData%\YomiagePlayer\cache\thumbs\` にJPEGでキャッシュ(実測1枚約11KB、
+  コールド5.4ms/枚 → ウォーム0.9ms/枚)。
+- `WrapPanel` はUI仮想化しないので全コンテナが実体化する。重いのは画像なので、
+  `LibraryPane.RefreshVisibleThumbnails` が表示範囲(±2行)のタイルだけ読み込み、範囲外は
+  `ReleaseThumbnail` で捨てる。表示範囲はスクロール位置からの算術計算で求めているため、
+  **`GridItemTemplate` のタイル寸法と `TileWidth`/`TileHeight` 定数は必ず一致させること**。
+
 ### Atomic writes
 
 Both `TranscriptionCache.Save` and `SettingsStore.Save` write to `{path}.tmp` then `File.Move(tmp, final, overwrite: true)` — this is deliberate (crash-safety for long-running transcriptions and cheap settings writes alike); don't replace with a direct `File.WriteAllText`.

@@ -98,6 +98,8 @@ public partial class App : Application
     {
         services.AddSingleton<PlaybackService>();
         services.AddSingleton(new TranscriptionCache(AppPaths.Cache));
+        services.AddSingleton(new ThumbnailCache(AppPaths.Thumbnails));
+        services.AddSingleton(sp => new ThumbnailLoader(sp.GetRequiredService<ThumbnailCache>()));
         services.AddSingleton<TranscriptionQueue>();
         services.AddSingleton<AudioExtractor>();
         services.AddSingleton<HallucinationFilter>();
@@ -123,7 +125,7 @@ public partial class App : Application
         services.AddSingleton<PlaybackViewModel>();
         services.AddSingleton<LyricsViewModel>();
         services.AddSingleton<PlaylistViewModel>();
-        services.AddSingleton<LibraryViewModel>();
+        services.AddSingleton(sp => new LibraryViewModel(sp.GetRequiredService<ThumbnailLoader>()));
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<MainWindow>();
     }

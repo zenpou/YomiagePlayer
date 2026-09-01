@@ -5,8 +5,47 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:YomiagePlayer.ViewModels"
              mc:Ignorable="d"
-             d:DataContext="{d:DesignInstance Type=vm:LibraryViewModel}"
-             MaxHeight="260">
+             d:DataContext="{d:DesignInstance Type=vm:LibraryViewModel}">
+    <UserControl.Resources>
+        <DataTemplate x:Key="ListItemTemplate">
+            <StackPanel Orientation="Horizontal" Margin="2">
+                <TextBlock Text="📁" Margin="0,0,6,0" />
+                <TextBlock Text="{Binding DisplayName}" Foreground="#CCC"
+                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- タイルの寸法は LibraryPane.xaml.cs の TileWidth/TileHeight と一致させること
+             (表示範囲の算出をスクロール位置からの計算で行っているため) -->
+        <DataTemplate x:Key="GridItemTemplate">
+            <Grid Width="106" Height="146" ToolTip="{Binding Path}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="100" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Border Grid.Row="0" Background="#1E1E1E" Margin="3,3,3,2">
+                    <Grid>
+                        <!-- 画像が無いフォルダ・読み込み待ちの間のプレースホルダ -->
+                        <TextBlock Text="📁" FontSize="26" Foreground="#555"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
+                    </Grid>
+                </Border>
+                <TextBlock Grid.Row="1" Text="{Binding DisplayName}" Foreground="#CCC"
+                           FontSize="10" Margin="4,0" LineHeight="13"
+                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+            </Grid>
+        </DataTemplate>
+
+        <ItemsPanelTemplate x:Key="ListPanel">
+            <VirtualizingStackPanel />
+        </ItemsPanelTemplate>
+
+        <ItemsPanelTemplate x:Key="GridPanel">
+            <WrapPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+    </UserControl.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -17,9 +56,27 @@
         <Border Grid.Row="0" Background="#2D2D30" Padding="10,8">
             <Grid>
                 <TextBlock Text="ライブラリ" Foreground="#EEE" FontWeight="Bold" VerticalAlignment="Center" />
-                <Button Content="＋" Width="26" Height="26" HorizontalAlignment="Right"
-                        Background="Transparent" Foreground="#EEE" BorderThickness="0"
-                        Cursor="Hand" ToolTip="フォルダを追加(複数選択可)" Click="AddFolder_Click" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <ToggleButton Width="26" Height="26" IsChecked="{Binding IsGridView}"
+                                  Background="Transparent" Foreground="#EEE" BorderThickness="0"
+                                  Cursor="Hand">
+                        <ToggleButton.Style>
+                            <Style TargetType="ToggleButton">
+                                <Setter Property="Content" Value="▦" />
+                                <Setter Property="ToolTip" Value="サムネイル表示に切り替え" />
+                                <Style.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter Property="Content" Value="☰" />
+                                        <Setter Property="ToolTip" Value="リスト表示に切り替え" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ToggleButton.Style>
+                    </ToggleButton>
+                    <Button Content="＋" Width="26" Height="26"
+                            Background="Transparent" Foreground="#EEE" BorderThickness="0"
+                            Cursor="Hand" ToolTip="フォルダを追加(複数選択可)" Click="AddFolder_Click" />
+                </StackPanel>
             </Grid>
         </Border>
 
@@ -34,8 +91,29 @@
                  Background="Transparent" BorderThickness="0"
                  HorizontalContentAlignment="Stretch"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.ScrollChanged="List_ScrollChanged"
                  MouseDoubleClick="List_MouseDoubleClick"
                  PreviewKeyDown="List_PreviewKeyDown">
+            <ListBox.Style>
+                <Style TargetType="ListBox">
+                    <Setter Property="ItemsPanel" Value="{StaticResource ListPanel}" />
+                    <Setter Property="ItemTemplate" Value="{StaticResource ListItemTemplate}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsGridView}" Value="True">
+                            <Setter Property="ItemsPanel" Value="{StaticResource GridPanel}" />
+                            <Setter Property="ItemTemplate" Value="{StaticResource GridItemTemplate}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ListBox.Style>
+            <ListBox.ItemContainerStyle>
+                <!-- グリッドの表示範囲をスクロール位置から計算するため、コンテナに余白を持たせない
+                     (余白はタイル側のMarginで取る) -->
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="Margin" Value="0" />
+                </Style>
+            </ListBox.ItemContainerStyle>
             <ListBox.ContextMenu>
                 <ContextMenu>
                     <MenuItem Header="プレイリストへ展開(置換)" Click="OpenReplace_Click" />
@@ -46,15 +124,6 @@
                     <MenuItem Header="ライブラリから削除(選択項目全て)" Click="RemoveFolder_Click" />
                 </ContextMenu>
             </ListBox.ContextMenu>
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <StackPanel Orientation="Horizontal" Margin="2">
-                        <TextBlock Text="📁" Margin="0,0,6,0" />
-                        <TextBlock Text="{Binding DisplayName}" Foreground="#CCC"
-                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
-                    </StackPanel>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
         </ListBox>
     </Grid>
 </UserControl>
