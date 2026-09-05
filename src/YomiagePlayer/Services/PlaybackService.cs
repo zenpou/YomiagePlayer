@@ -1,3 +1,5 @@
+using System.IO;
+using System.Runtime.InteropServices;
 using LibVLCSharp.Shared;
 
 namespace YomiagePlayer.Services;
@@ -22,7 +24,17 @@ public sealed class PlaybackService : IDisposable
 
     public PlaybackService()
     {
-        LibVLCSharp.Shared.Core.Initialize();
+        // libvlcの場所を明示する。既定の探索はAssembly.Locationも候補にするが、
+        // 単一ファイル発行(scripts/publish.ps1)ではそれが空文字になるため、
+        // 配布形態に依存しないAppContext.BaseDirectory(exeのフォルダ)基準で渡す。
+        // 開発ビルドでもbin配下に同じlibvlc\<rid>\が置かれるので同じ式で足りる。
+        // フォルダが無い場合(想定外の配置)はLibVLCSharp既定の探索に任せる。
+        var libvlcDir = Path.Combine(AppContext.BaseDirectory, "libvlc",
+            $"win-{RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()}");
+        if (Directory.Exists(libvlcDir))
+            LibVLCSharp.Shared.Core.Initialize(libvlcDir);
+        else
+            LibVLCSharp.Shared.Core.Initialize();
         _libVlc = new LibVLC();
         Player = new MediaPlayer(_libVlc);
 

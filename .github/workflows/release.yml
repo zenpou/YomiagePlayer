@@ -1,6 +1,9 @@
 name: Release build
 
 # Builds the self-contained win-x64 distributable via scripts/publish.ps1.
+# The zip unpacks to a single version-less "YomiagePlayer/" folder holding
+# YomiagePlayer.exe (single-file bundle), THIRD-PARTY-NOTICES.md and the
+# ffmpeg/ libvlc/ runtimes/ native-library folders - see the script header.
 # - On a v* tag push: builds and attaches the zip to a GitHub Release.
 # - On manual dispatch: builds and uploads the zip as a workflow artifact only.
 #

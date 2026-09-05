@@ -54,13 +54,24 @@ dotnet test
 
 ## 配布用バイナリのビルド
 
-自己完結(.NETランタイム同梱)の配布用パッケージを作成します。ffmpeg(`tools/ffmpeg/`)とサードパーティライセンス表記を同梱し、対象アーキテクチャ以外のネイティブファイル(LibVLC/Whisperが全RID分を無条件出力するため)を取り除いた上でZIP化します。
+自己完結(.NETランタイム同梱)・単一ファイル形式の配布用パッケージを作成します。ffmpeg(`tools/ffmpeg/`)とサードパーティライセンス表記を同梱し、対象アーキテクチャ以外のネイティブファイル(LibVLC/Whisperが全RID分を無条件出力するため)を取り除いた上でZIP化します。
 
 ```powershell
 .\scripts\publish.ps1
 ```
 
-出力先: `dist\win-x64\`(展開済み)、`dist\YomiagePlayer-win-x64.zip`(圧縮済み、配布用)。ZIP作成をスキップする場合は `-SkipZip` を付けます。
+出力先: `dist\win-x64\YomiagePlayer\`(展開済み)、`dist\YomiagePlayer-win-x64.zip`(圧縮済み、配布用)。ZIPを展開するとバージョン名を含まない `YomiagePlayer\` フォルダ1つになり、その直下は次の構成です(.NETランタイムと全マネージドDLLは `YomiagePlayer.exe` に同梱され、初回起動時に一部のネイティブDLLが `%TEMP%\.net\YomiagePlayer\` へ展開されます)。ZIP作成をスキップする場合は `-SkipZip` を付けます。
+
+```
+YomiagePlayer\
+  YomiagePlayer.exe        … アプリ本体(.NETランタイム同梱)
+  THIRD-PARTY-NOTICES.md   … サードパーティライセンス表記
+  ffmpeg\                  … ffmpeg.exe / ffprobe.exe(音声抽出)
+  libvlc\win-x64\          … LibVLCネイティブライブラリ・プラグイン(再生)
+  runtimes\                … Whisper.netネイティブライブラリ(cpu / cuda / vulkan)
+```
+
+GitHub Actions(`.github/workflows/release.yml`)も同じスクリプトでビルドし、`v*` タグでは同じ構成のZIPをReleaseに添付します。
 
 Whisperモデルは配布物に含まれません。配布先のPCで初回起動後、設定画面からダウンロードしてもらう必要があります。
 
