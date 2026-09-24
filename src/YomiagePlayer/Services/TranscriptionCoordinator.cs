@@ -25,6 +25,9 @@ public sealed class TranscriptionCoordinator : IDisposable
     private readonly LyricsViewModel _lyricsVm;
     private readonly Action<Action> _uiInvoke;
 
+    // キャッシュ読み込み時の再適用用。フィルタ改善前に保存されたキャッシュも再解析なしで掃除される
+    private readonly HallucinationFilter _filter = new();
+
     private readonly object _transcriberLock = new();
     private (WhisperModel Model, ITranscriber Instance)? _transcriber;
 
@@ -184,7 +187,8 @@ public sealed class TranscriptionCoordinator : IDisposable
 
         if (_cache.TryLoad(key, model.Id(), out var cached))
         {
-            InvokeIfCurrent(key, () => _lyricsVm.LoadAll(cached!.Segments));
+            var segments = _filter.Apply(cached!.Segments).ToList();
+            InvokeIfCurrent(key, () => _lyricsVm.LoadAll(segments));
             return;
         }
 

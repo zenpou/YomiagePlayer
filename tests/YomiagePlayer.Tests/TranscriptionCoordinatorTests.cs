@@ -154,6 +154,25 @@ public class TranscriptionCoordinatorTests : IDisposable
     }
 
     [Fact]
+    public async Task CacheHit_CapsRepeatLoopsSavedBeforeTheRunLimit()
+    {
+        // 反復上限の導入前に保存されたキャッシュも、再解析なしで読み込み時に掃除する
+        var key = ContentHasher.ComputeKey(_mediaFile);
+        _cache.Save(new TranscriptionResult
+        {
+            SourceFileName = "test.mp3",
+            HashKey = key,
+            Model = "medium",
+            Segments = [.. Enumerable.Range(0, 6).Select(i => new TranscriptSegment(i * 2, i * 2 + 2, "ループ"))],
+        });
+
+        var c = Create();
+        await c.OnMediaChangedAsync(_mediaFile);
+
+        Assert.Equal(3, _lyricsVm.Rows.Count);
+    }
+
+    [Fact]
     public async Task ExtractionFailure_MarksFailed()
     {
         var c = Create(extractFails: true);

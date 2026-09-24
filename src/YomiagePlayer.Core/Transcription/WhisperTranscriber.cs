@@ -38,11 +38,13 @@ public sealed class WhisperTranscriber(string modelPath, HallucinationFilter fil
 
         using var fs = File.OpenRead(wavPath);
         TranscriptSegment? prev = null;
+        var runLength = 0;
         await foreach (var seg in processor.ProcessAsync(fs, ct))
         {
             var s = new TranscriptSegment(
                 seg.Start.TotalSeconds, seg.End.TotalSeconds, seg.Text.Trim());
-            if (filter.ShouldDrop(s, prev)) continue;
+            if (filter.ShouldDrop(s, prev, runLength)) continue;
+            runLength = HallucinationFilter.RunLengthAfter(s, prev, runLength);
             prev = s;
             yield return s;
         }
