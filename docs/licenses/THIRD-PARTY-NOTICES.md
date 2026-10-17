@@ -34,6 +34,10 @@ YomiagePlayerは以下のオープンソースソフトウェアを利用して�
 - ライセンス: BSD 3-Clause
 - https://github.com/punker76/gong-wpf-dragdrop
 
+## VirtualizingWrapPanel
+- ライセンス: MIT
+- https://github.com/sbaeumlisberger/VirtualizingWrapPanel
+
 ## Serilog
 - ライセンス: Apache 2.0
 - https://serilog.net/

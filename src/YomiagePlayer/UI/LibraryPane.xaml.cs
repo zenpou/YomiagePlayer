@@ -79,8 +79,8 @@ public partial class LibraryPane : UserControl
 
     /// <summary>
     /// 表示範囲(＋前後数行)のタイルだけサムネイルを読み込み、範囲外は解放する。
-    /// WrapPanelはUI仮想化しないため全コンテナが実体化するが、重いのは画像なので
-    /// 画像だけを疑似的に仮想化する。タイルが固定寸法なので表示範囲は
+    /// タイルのコンテナはVirtualizingWrapPanelが表示範囲分だけ生成するが、
+    /// 画像の読み込み・解放はここで管理する。タイルが固定寸法なので表示範囲は
     /// スクロール位置から算出でき、1000件でもインデックス計算だけで済む。
     /// </summary>
     private void RefreshVisibleThumbnails()

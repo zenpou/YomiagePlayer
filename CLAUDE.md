@@ -80,10 +80,13 @@ Whisper reliably hallucinates in silence/non-speech-heavy audio (this app's prim
   1枚あたり数MB(1200x1600のJPEGで約7.7MB)のビットマップになり、数百件でメモリを食い潰す。
   縮小結果は `%AppData%\YomiagePlayer\cache\thumbs\` にJPEGでキャッシュ(実測1枚約11KB、
   コールド5.4ms/枚 → ウォーム0.9ms/枚)。
-- `WrapPanel` はUI仮想化しないので全コンテナが実体化する。重いのは画像なので、
-  `LibraryPane.RefreshVisibleThumbnails` が表示範囲(±2行)のタイルだけ読み込み、範囲外は
-  `ReleaseThumbnail` で捨てる。表示範囲はスクロール位置からの算術計算で求めているため、
-  **`GridItemTemplate` のタイル寸法と `TileWidth`/`TileHeight` 定数は必ず一致させること**。
+- グリッドのパネルは `VirtualizingWrapPanel`(NuGet)。素の `WrapPanel` は仮想化せず全タイルを
+  実体化するため、1,695件の一括登録でUIスレッドが22.5秒止まった(HDDはほぼ待機、CPU律速)。
+  仮想化後は182ms。画像の読み込みは別管理で、`LibraryPane.RefreshVisibleThumbnails` が
+  表示範囲(±2行)のタイルだけ読み込み、範囲外は `ReleaseThumbnail` で捨てる。表示範囲は
+  スクロール位置からの算術計算で求めているため、**`GridItemTemplate` のタイル寸法・パネルの
+  `ItemSize`・`TileWidth`/`TileHeight` 定数は必ず一致させること**。同じ理由でパネルは
+  `SpacingMode="None"`(余白を配らない)、ListBoxは `VirtualizingPanel.ScrollUnit="Pixel"`。
 
 ### Atomic writes
 
