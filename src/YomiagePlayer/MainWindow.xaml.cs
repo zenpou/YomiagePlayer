@@ -126,50 +126,102 @@ public partial class MainWindow : Window
     private List<System.Windows.Media.Imaging.BitmapImage> _artworkImages = [];
     private int _artworkIndex;
 
+    // フォルダ画像のデコード済みキャッシュ(画像ファイルパス → 画像)と、その探索範囲
+    // (ライブラリ登録フォルダ、なければメディアのディレクトリ)。同じ作品内の曲送りでは
+    // 候補画像が同じなので、ここから使い回して読み直さない(作品によっては数百枚・1GB超ある)
+    private Dictionary<string, System.Windows.Media.Imaging.BitmapImage> _dirArtworkCache =
+        new(StringComparer.OrdinalIgnoreCase);
+    private string? _artworkScope;
+
     /// <summary>
     /// 音声ファイルならアートワーク(メタデータ埋め込み → 同フォルダ画像、複数あれば全件)を
     /// 映像エリアに表示する。動画・画像なしの場合は非表示。複数枚あれば矢印で切り替え可能。
+    /// 同じ探索範囲内の曲送りでは、新しい画像が揃うまで今の画像を表示したままにする。
     /// </summary>
     private void UpdateArtwork(string path)
+    {
+        var libraryRoot = MediaFiles.IsAudio(path) ? FindLibraryRootFor(path) : null;
+        var scope = MediaFiles.IsAudio(path) ? libraryRoot ?? Path.GetDirectoryName(path) : null;
+        if (!string.Equals(scope, _artworkScope, StringComparison.OrdinalIgnoreCase))
+        {
+            // 別の作品へ移った: 前の作品の画像を残すと取り違えて見えるので即座に消す
+            ClearArtwork();
+            _dirArtworkCache = new(StringComparer.OrdinalIgnoreCase);
+            _artworkScope = scope;
+        }
+        if (scope is null) return;
+
+        var cache = _dirArtworkCache; // デコード済み画像はFreeze済みなので別スレッドから読んでよい
+        _ = Task.Run(() =>
+        {
+            var images = new List<System.Windows.Media.Imaging.BitmapImage>();
+            Dictionary<string, System.Windows.Media.Imaging.BitmapImage>? newCache = null;
+            var embedded = ArtworkLocator.TryGetAllEmbedded(path);
+            if (embedded.Count > 0)
+            {
+                // 埋め込み画像はトラックごとに異なりうるので毎回デコードする
+                foreach (var bytes in embedded)
+                    if (DecodeArtwork(bytes) is { } bmp) images.Add(bmp);
+            }
+            else
+            {
+                newCache = new(StringComparer.OrdinalIgnoreCase);
+                foreach (var imagePath in ArtworkLocator.FindDirectoryImages(path, libraryRoot))
+                {
+                    if (!cache.TryGetValue(imagePath, out var bmp))
+                    {
+                        try { bmp = DecodeArtwork(File.ReadAllBytes(imagePath)); }
+                        catch (IOException) { }
+                        catch (UnauthorizedAccessException) { }
+                    }
+                    if (bmp is null) continue;
+                    newCache[imagePath] = bmp;
+                    images.Add(bmp);
+                }
+            }
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (_currentMediaPath != path) return; // 既に別トラックへ切替済み
+                if (newCache is not null) _dirArtworkCache = newCache;
+                if (images.Count == 0)
+                {
+                    ClearArtwork();
+                    return;
+                }
+                _artworkImages = images;
+                _artworkIndex = 0;
+                ShowCurrentArtwork();
+            });
+        });
+    }
+
+    private void ClearArtwork()
     {
         ArtworkImage.Source = null;
         ArtworkImage.Visibility = Visibility.Collapsed;
         ArtworkNav.Visibility = Visibility.Collapsed;
         _artworkImages = [];
         _artworkIndex = 0;
-        if (!MediaFiles.IsAudio(path)) return;
+    }
 
-        var libraryRoot = FindLibraryRootFor(path);
-        _ = Task.Run(() =>
+    private static System.Windows.Media.Imaging.BitmapImage? DecodeArtwork(byte[] bytes)
+    {
+        try
         {
-            var images = new List<System.Windows.Media.Imaging.BitmapImage>();
-            foreach (var bytes in ArtworkLocator.FindAllArtwork(path, libraryRoot))
-            {
-                try
-                {
-                    using var ms = new MemoryStream(bytes);
-                    var bmp = new System.Windows.Media.Imaging.BitmapImage();
-                    bmp.BeginInit();
-                    bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
-                    bmp.StreamSource = ms;
-                    bmp.EndInit();
-                    bmp.Freeze(); // バックグラウンドスレッド生成のためUIスレッドへ渡す前に必須
-                    images.Add(bmp);
-                }
-                catch
-                {
-                    // 壊れた画像データはスキップ(他の候補があれば使う)
-                }
-            }
-            if (images.Count == 0) return;
-            Dispatcher.BeginInvoke(() =>
-            {
-                if (_currentMediaPath != path) return; // 既に別トラックへ切替済み
-                _artworkImages = images;
-                _artworkIndex = 0;
-                ShowCurrentArtwork();
-            });
-        });
+            using var ms = new MemoryStream(bytes);
+            var bmp = new System.Windows.Media.Imaging.BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bmp.StreamSource = ms;
+            bmp.EndInit();
+            bmp.Freeze(); // バックグラウンドスレッド生成のためUIスレッドへ渡す前に必須
+            return bmp;
+        }
+        catch
+        {
+            // 壊れた画像データはスキップ(他の候補があれば使う)
+            return null;
+        }
     }
 
     private void ShowCurrentArtwork()
